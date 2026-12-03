@@ -1,0 +1,4 @@
+prueba/
+.env
+__pycache__/
+*.pyc

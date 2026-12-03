@@ -1,0 +1,210 @@
+<!DOCTYPE html>
+<html lang="es" data-theme="light">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, viewport-fit=cover">
+    <title>Mónica: Monitor de Tasas</title>
+    <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Cpolyline points='8,48 24,32 33,39 51,17' fill='none' stroke='%2310b981' stroke-width='8' stroke-linecap='round' stroke-linejoin='round'/%3E%3Cpolyline points='37,17 51,17 51,31' fill='none' stroke='%2310b981' stroke-width='8' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:ital,wght@0,400..700;1,400..700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+   
+</head>
+<body>
+
+    <!-- BARRA SUPERIOR -->
+    <header class="top-header">
+        <div class="header-left">
+            <button class="menu-btn" onclick="toggleSidebar()" title="Menú" aria-label="Abrir menú">☰</button>
+            <div class="brand">Mónica <span class="brand-sub">: Monitor de Tasas</span> <span class="ai-badge">IA</span></div>
+        </div>
+        <div class="header-right">
+            <div class="rates-mini-group">
+                <div class="rate-pill usd"><span class="sym">USD $</span><span class="val" id="val-usd">...</span></div>
+                <div class="rate-pill eur"><span class="sym">EUR €</span><span class="val" id="val-eur">...</span></div>
+                <div class="rate-pill usdt"><span class="sym">USDT</span><span class="val" id="val-usdt">...</span></div>
+            </div>
+            <div class="rates-meta">
+                <button class="btn-actualizar" onclick="cargarTasas(true)">↻ Actualizar</button>
+                <span id="fecha-actual">Fecha: --/--/----</span>
+            </div>
+        </div>
+    </header>
+
+    <div class="app-body">
+        <!-- FONDO OSCURECIDO EN MÓVIL -->
+        <div class="sidebar-backdrop" id="sidebar-backdrop" onclick="cerrarSidebarMovil()"></div>
+
+        <!-- MENÚ LATERAL -->
+        <aside class="sidebar" id="sidebar">
+            <div class="sidebar-mobile-head">
+                <span>Mónica · Menú</span>
+                <button class="close-sidebar-btn" onclick="cerrarSidebarMovil()" aria-label="Cerrar menú">✕</button>
+            </div>
+            <button class="nav-item active" id="nav-chat" onclick="cambiarVista('chat', true)"><span>＋</span> Nueva conv.</button>
+            <button class="nav-item" id="nav-graficos" onclick="cambiarVista('graficos')"><span>📊</span> Gráficos</button>
+            <button class="nav-item" id="nav-calculadora" onclick="cambiarVista('calculadora')"><span>🧮</span> Calculadora</button>
+
+            <div class="sidebar-options">
+                <div class="options-title">Opciones</div>
+                <button class="theme-toggle" onclick="toggleTema()" title="Cambiar tema">
+    <span id="theme-icon">☀️</span>
+    <span id="theme-label">Claro</span>
+</button>
+            </div>
+        </aside>
+
+        <!-- ÁREA PRINCIPAL -->
+        <main class="main-stage">
+
+            <!-- 1. VISTA CHAT -->
+            <section class="view-section chat-view is-empty active" id="view-chat">
+                <div class="welcome-box">
+                    <div class="welcome-title">Hola, soy <span>Mónica</span></div>
+                    <div class="welcome-sub">Monitor de Tasas IA · Consulta cotizaciones, brechas, proyecciones o adjunta un billete</div>
+                </div>
+                <div class="chat-messages" id="chat-box"></div>
+                <div class="input-wrapper">
+                    <div class="image-preview-bar" id="image-preview-bar">
+                        <img id="preview-thumb" src="" alt="Billete">
+                        <span>Billete listo para Mónica</span>
+                        <button class="remove-img-btn" onclick="limpiarImagen()" title="Quitar archivo">✕</button>
+                    </div>
+                    <div class="input-box" id="input-box">
+                        <input type="file" id="image-input" accept="image/*" style="display:none" onchange="procesarImagen(event)">
+                        <button class="attach-btn" onclick="document.getElementById('image-input').click()" title="Adjuntar o tomar foto de billete" aria-label="Adjuntar imagen">
+                            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                                <path d="m21.44 11.05-9.19 9.19a6 6 0 0 1-8.49-8.49l8.57-8.57A4 4 0 1 1 18 8.84l-8.59 8.57a2 2 0 0 1-2.83-2.83l8.49-8.48"/>
+                            </svg>
+                        </button>
+                        <button type="button" id="btn-mic" class="attach-btn" title="Consulta por voz" aria-label="Consulta por voz" onclick="alternarVoz()">
+                            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                                <path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3Z"/>
+                                <path d="M19 10v2a7 7 0 0 1-14 0v-2"/>
+                                <line x1="12" y1="19" x2="12" y2="22"/>
+                            </svg>
+                        </button>
+                        <input type="text" id="user-input" placeholder="Pregúntale a Mónica o adjunta un billete..." autocomplete="off">
+                        <button class="send-btn" id="send-btn" onclick="enviarMensaje()" title="Enviar">▶</button>
+                    </div>
+                </div>
+            </section>
+
+            <!-- 2. VISTA GRÁFICOS Y TABLA HISTÓRICA -->
+            <section class="view-section" id="view-graficos">
+                <div class="dashboard-scroll">
+                    <div class="dashboard-inner">
+                        <div class="kpi-grid">
+                            <div class="kpi-card">
+                                <div class="kpi-label">Brecha (USDT vs Dólar BCV)</div>
+                                <div class="kpi-val" id="kpi-brecha" style="color: var(--accent-cyan);">-- %</div>
+                            </div>
+                            <div class="kpi-card">
+                                <div class="kpi-label">Promedio (Dólar BCV y USDT)</div>
+                                <div class="kpi-val" id="kpi-promedio" style="color: var(--accent-cobalt);">-- Bs</div>
+                            </div>
+                            <div class="kpi-card">
+                                <div class="kpi-label">Diferencia Absoluta</div>
+                                <div class="kpi-val" id="kpi-diff" style="color: var(--accent-emerald);">-- Bs</div>
+                            </div>
+                        </div>
+
+                        <div class="charts-grid">
+                            <div class="card-panel">
+                                <div class="panel-header">
+                                    <h2 id="line-chart-title">Evolución Dólar BCV (Bs.)</h2>
+                                    <div class="range-group">
+                                        <button class="range-btn" onclick="cambiarRango(7, this)">7D</button>
+                                        <button class="range-btn" onclick="cambiarRango(15, this)">15D</button>
+                                        <button class="range-btn active" onclick="cambiarRango(30, this)">30D</button>
+                                    </div>
+                                </div>
+                                <div class="chart-box"><canvas id="lineChart"></canvas></div>
+                            </div>
+
+                            <div class="card-panel">
+                                <div class="panel-header">
+                                    <h2>Comparativa Hoy</h2>
+                                </div>
+                                <div class="chart-box"><canvas id="barChart"></canvas></div>
+                            </div>
+                        </div>
+
+                        <div class="card-panel">
+                            <div class="panel-header">
+                                <h2 id="tabla-titulo">Histórico Dólar BCV (Últimos 30 días)</h2>
+                                <div class="table-controls">
+                                    <div class="currency-tabs" role="tablist" aria-label="Seleccionar divisa histórica">
+                                        <button class="curr-tab active" data-curr="USD" onclick="cambiarMonedaHistorico('USD')">USD</button>
+                                        <button class="curr-tab" data-curr="EUR" onclick="cambiarMonedaHistorico('EUR')">EUR</button>
+                                        <button class="curr-tab" data-curr="USDT" onclick="cambiarMonedaHistorico('USDT')">USDT</button>
+                                    </div>
+                                    <input type="text" class="table-search" id="filtro-fecha" placeholder="Filtrar fecha (ej. 2026-11)..." oninput="renderizarTabla()">
+                                </div>
+                            </div>
+                            <div class="table-wrap">
+                                <table>
+                                    <thead>
+                                        <tr>
+                                            <th>Fecha</th>
+                                            <th id="th-moneda">Dólar BCV (Bs.)</th>
+                                            <th>Variación</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody id="tabla-historico-body">
+                                        <tr><td colspan="3" style="text-align:center; color:var(--text-secondary);">Cargando histórico...</td></tr>
+                                    </tbody>
+                                </table>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- 3. VISTA CALCULADORA -->
+            <section class="view-section" id="view-calculadora">
+                <div class="dashboard-scroll">
+                    <div class="dashboard-inner" style="max-width: 640px;">
+                        <div class="card-panel">
+                            <div class="panel-header"><h2>Calculadora de Conversión</h2></div>
+                            <div class="calc-grid">
+                                <div class="form-group">
+                                    <label>Monto</label>
+                                    <input type="number" id="calc-monto" value="10" min="0" step="any" oninput="calcularManual()">
+                                </div>
+                                <div class="form-group">
+                                    <label>De</label>
+                                    <select id="calc-origen" onchange="calcularManual()">
+                                        <option value="USD">Dólar BCV ($)</option>
+                                        <option value="EUR">Euro BCV (EUR)</option>
+                                        <option value="USDT">USDT (Binance)</option>
+                                        <option value="BS">Bolívares (Bs)</option>
+                                    </select>
+                                </div>
+                                <div class="form-group" style="grid-column: 1 / -1;">
+                                    <label>Convertir a</label>
+                                    <select id="calc-destino" onchange="calcularManual()">
+                                        <option value="BS">Bolívares (Bs)</option>
+                                        <option value="USD">Dólar BCV ($)</option>
+                                        <option value="EUR">Euro BCV (EUR)</option>
+                                        <option value="USDT">USDT (Binance)</option>
+                                    </select>
+                                </div>
+                            </div>
+                            <div class="calc-result">
+                                <div style="font-size: 12.5px; color: var(--text-secondary);" id="calc-formula">Resultado</div>
+                                <div class="big" id="calc-output">0,00</div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+        </main>
+    </div>
+<script src="{{ url_for('static', filename='app.js') }}"></script>
+    
+</body>
+</html>
