@@ -285,6 +285,7 @@ body {
 .welcome-title span {
     background: linear-gradient(90deg, var(--accent-emerald), var(--accent-cyan));
     -webkit-background-clip: text;
+    background-clip: text;
     -webkit-text-fill-color: transparent;
 }
 .welcome-sub {
